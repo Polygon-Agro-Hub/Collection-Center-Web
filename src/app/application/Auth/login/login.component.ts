@@ -55,6 +55,21 @@ export class LoginComponent {
 
 
 
+  onUserNameInput(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const original = input.value;
+    const cleaned = original.replace(/^\s+/, '').toUpperCase();
+    const removed = original.length - original.replace(/^\s+/, '').length;
+    const start = Math.max((input.selectionStart ?? 0) - removed, 0);
+    const end = Math.max((input.selectionEnd ?? 0) - removed, 0);
+
+    if (original !== cleaned) {
+      input.value = cleaned;
+      input.setSelectionRange(start, end);
+    }
+    this.loginObj.userName = cleaned;
+  }
+
   onLogin() {
     if (!this.loginObj.userName) {
       Swal.fire({

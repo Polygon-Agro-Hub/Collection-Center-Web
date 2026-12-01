@@ -367,7 +367,7 @@
                         <input id="lastNameTamil" name="lastNameTamil" [(ngModel)]="personalData.lastNameTamil"
                             class="mt-1 block w-full p-2 border border-gray-300 rounded-md text-[#292929] dark:text-textDark bg-tileLight dark:bg-[#1D1D1F]"
                             #lastNameTamilInput="ngModel" required (keydown)="blockSpecialChars($event)"
-                            (input)="onFormatInput($event, personalData, 'firstNameTamil')" />
+                            (input)="onFormatInput($event, personalData, 'lastNameTamil')" />
                         <div *ngIf="lastNameTamilInput.touched && !personalData.lastNameTamil"
                             class="text-red-500 text-sm mt-1">
                             <div>Last Name (in Tamil) is required</div>

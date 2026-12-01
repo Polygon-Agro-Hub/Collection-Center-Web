@@ -147,7 +147,7 @@ export class ToDoRedefinePremadeOrdersComponent implements OnInit, OnDestroy {
       const id = params.get('id');
       if (!id) {
         this.error = 'No order ID provided in URL';
-        this.loading = false;
+        // this.loading = false;
         return;
       }
 
@@ -199,7 +199,6 @@ export class ToDoRedefinePremadeOrdersComponent implements OnInit, OnDestroy {
         if (callback) callback();
       },
     });
-    this.loading = false;
   }
 
   fetchOrderDetails(id: string) {
@@ -258,6 +257,9 @@ export class ToDoRedefinePremadeOrdersComponent implements OnInit, OnDestroy {
       },
       (error) => {
         console.error('Error fetching order details:', error);
+        this.error = 'Failed to load order details';
+        // Hide the spinner, but keep isLoading true so the item icons stay disabled
+        this.loading = false;
       }
     );
   }

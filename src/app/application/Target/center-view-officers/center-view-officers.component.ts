@@ -188,13 +188,13 @@ export class CenterViewOfficersComponent implements OnInit {
     }
 
     const rejectButton = (item.status === 'Approved' || item.status === 'Not Approved')
-      ? `<button id="rejectButton" class="bg-red-500 hover:bg-red-600 text-white px-6 py-2 rounded-lg mr-2">
+      ? `<button id="rejectButton" class="bg-red-500 hover:bg-red-600 text-white px-6 py-2 rounded-lg mr-2 outline-none focus:outline-none focus:ring-0">
        Reject
      </button>`
       : '';
 
     const approveButton = (item.status === 'Rejected' || item.status === 'Not Approved')
-      ? `<button id="approveButton" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg">
+      ? `<button id="approveButton" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg outline-none focus:outline-none focus:ring-0">
        Approve
      </button>`
       : '';

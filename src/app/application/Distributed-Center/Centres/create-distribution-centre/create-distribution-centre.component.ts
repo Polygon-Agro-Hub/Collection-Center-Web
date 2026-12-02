@@ -461,16 +461,46 @@ export class CreateDistributionCentreComponent implements OnInit {
     }
   }
 
+  /**
+   * Writes a formatted value back to the input without making the cursor jump to the end.
+   * Only touches the input when the value actually changed. The cursor is shifted left by
+   * the number of characters the formatting removed (e.g. stripped spaces).
+   */
+  private setInputValueKeepCursor(inputElement: HTMLInputElement, newValue: string): void {
+    const oldValue = inputElement.value;
+    if (oldValue === newValue) return;
+
+    let cursor: number | null = null;
+    try {
+      cursor = inputElement.selectionStart; // null / throws for type="number" etc.
+    } catch {
+      cursor = null;
+    }
+
+    inputElement.value = newValue;
+
+    if (cursor !== null) {
+      const removed = oldValue.length - newValue.length;
+      const pos = Math.min(Math.max(0, cursor - removed), newValue.length);
+      try {
+        inputElement.setSelectionRange(pos, pos);
+      } catch {
+        // input type doesn't support selection – ignore
+      }
+    }
+  }
+
   onTrimInput(event: Event, modelRef: any, fieldName: string): void {
     const inputElement = event.target as HTMLInputElement;
     const trimmedValue = inputElement.value.trimStart();
     modelRef[fieldName] = trimmedValue;
-    inputElement.value = trimmedValue;
+    this.setInputValueKeepCursor(inputElement, trimmedValue);
   }
 
-  capitalizeFirstLetter(field: keyof CenterData) {
-    if (this.centerData[field]) {
-      let value = this.centerData[field] as unknown as string;
+  capitalizeFirstLetter(event: Event, field: keyof CenterData) {
+    const inputElement = event.target as HTMLInputElement;
+    if (inputElement.value) {
+      let value = inputElement.value;
 
       // Trim spaces
       value = value.trim();
@@ -479,6 +509,7 @@ export class CreateDistributionCentreComponent implements OnInit {
       value = value.charAt(0).toUpperCase() + value.slice(1);
 
       this.centerData[field] = value as never; // assign back safely
+      this.setInputValueKeepCursor(inputElement, value);
     }
   }
 

@@ -1177,11 +1177,40 @@ export class AddDistributedOfficerComponent implements OnInit {
     return true;
   }
 
+  /**
+   * Writes a formatted value back to the input without making the cursor jump to the end.
+   * Only touches the input when the value actually changed. The cursor is shifted left by
+   * the number of characters the formatting removed (e.g. stripped spaces / invalid chars).
+   */
+  private setInputValueKeepCursor(inputElement: HTMLInputElement, newValue: string): void {
+    const oldValue = inputElement.value;
+    if (oldValue === newValue) return;
+
+    let cursor: number | null = null;
+    try {
+      cursor = inputElement.selectionStart; // null / throws for type="number" etc.
+    } catch {
+      cursor = null;
+    }
+
+    inputElement.value = newValue;
+
+    if (cursor !== null) {
+      const removed = oldValue.length - newValue.length;
+      const pos = Math.min(Math.max(0, cursor - removed), newValue.length);
+      try {
+        inputElement.setSelectionRange(pos, pos);
+      } catch {
+        // input type doesn't support selection – ignore
+      }
+    }
+  }
+
   onTrimInput(event: Event, modelRef: any, fieldName: string): void {
     const inputElement = event.target as HTMLInputElement;
     const trimmedValue = inputElement.value.trimStart();
     modelRef[fieldName] = trimmedValue;
-    inputElement.value = trimmedValue;
+    this.setInputValueKeepCursor(inputElement, trimmedValue);
   }
 
   onFormatInput(event: Event, modelRef: any, fieldName: string): void {       // no spaces at all
@@ -1198,7 +1227,7 @@ export class AddDistributedOfficerComponent implements OnInit {
       modelRef[fieldName] = value;
 
       // Update input box value
-      inputElement.value = value;
+      this.setInputValueKeepCursor(inputElement, value);
     }
   }
 
@@ -1216,7 +1245,7 @@ export class AddDistributedOfficerComponent implements OnInit {
       modelRef[fieldName] = value;
 
       // Update input box value
-      inputElement.value = value;
+      this.setInputValueKeepCursor(inputElement, value);
     }
   }
 
@@ -1229,7 +1258,7 @@ export class AddDistributedOfficerComponent implements OnInit {
     }
 
     modelRef[fieldName] = trimmedValue;
-    inputElement.value = trimmedValue;
+    this.setInputValueKeepCursor(inputElement, trimmedValue);
   }
 
 
@@ -1308,7 +1337,8 @@ export class AddDistributedOfficerComponent implements OnInit {
       value = value.slice(0, 12);
     }
 
-    // Update the model
+    // Update the input (keeping cursor position) and the model
+    this.setInputValueKeepCursor(event.target as HTMLInputElement, value);
     this.personalData.nic = value;
   }
 
@@ -1817,7 +1847,7 @@ export class AddDistributedOfficerComponent implements OnInit {
     const inputElement = event.target as HTMLInputElement;
     const cleanedValue = inputElement.value.replace(/\s/g, '');
     modelRef[fieldName] = cleanedValue;
-    inputElement.value = cleanedValue;
+    this.setInputValueKeepCursor(inputElement, cleanedValue);
   }
 
   preventSpecialCharactersPaste(event: ClipboardEvent) {
@@ -1880,10 +1910,14 @@ export class AddDistributedOfficerComponent implements OnInit {
       value = '7' + value.substring(1);
     }
 
-    input.value = value;
+    // Only write back + notify ngModel when the value was actually changed.
+    // (Dispatching unconditionally re-triggers this handler endlessly.)
+    if (input.value !== value) {
+      this.setInputValueKeepCursor(input, value);
 
-    // Trigger ngModel update
-    input.dispatchEvent(new Event('input'));
+      // Trigger ngModel update
+      input.dispatchEvent(new Event('input'));
+    }
   }
 
   get driverCategoryDropdownItems() {

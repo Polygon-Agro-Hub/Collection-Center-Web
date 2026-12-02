@@ -1596,6 +1596,35 @@ export class EditOfficerComponent implements OnInit {
   //   }
   // }
 
+  /**
+   * Writes a formatted value back to the input without making the cursor jump to the end.
+   * Only touches the input when the value actually changed. The cursor is shifted left by
+   * the number of characters the formatting removed (e.g. stripped spaces / invalid chars).
+   */
+  private setInputValueKeepCursor(inputElement: HTMLInputElement, newValue: string): void {
+    const oldValue = inputElement.value;
+    if (oldValue === newValue) return;
+
+    let cursor: number | null = null;
+    try {
+      cursor = inputElement.selectionStart; // null / throws for type="number" etc.
+    } catch {
+      cursor = null;
+    }
+
+    inputElement.value = newValue;
+
+    if (cursor !== null) {
+      const removed = oldValue.length - newValue.length;
+      const pos = Math.min(Math.max(0, cursor - removed), newValue.length);
+      try {
+        inputElement.setSelectionRange(pos, pos);
+      } catch {
+        // input type doesn't support selection – ignore
+      }
+    }
+  }
+
   onTrimInput(event: Event, modelRef: any, fieldName: string): void {  // no spaces at all
     const inputElement = event.target as HTMLInputElement;
 
@@ -1605,7 +1634,7 @@ export class EditOfficerComponent implements OnInit {
 
       // Update model and input
       modelRef[fieldName] = trimmedValue;
-      inputElement.value = trimmedValue;
+      this.setInputValueKeepCursor(inputElement, trimmedValue);
     }
   }
 
@@ -1623,7 +1652,7 @@ export class EditOfficerComponent implements OnInit {
       modelRef[fieldName] = value;
 
       // Update input box value
-      inputElement.value = value;
+      this.setInputValueKeepCursor(inputElement, value);
     }
   }
 
@@ -1636,7 +1665,7 @@ export class EditOfficerComponent implements OnInit {
 
       // Update model and input
       modelRef[fieldName] = noSpaceValue;
-      inputElement.value = noSpaceValue;
+      this.setInputValueKeepCursor(inputElement, noSpaceValue);
     }
   }
 
@@ -1645,8 +1674,8 @@ export class EditOfficerComponent implements OnInit {
     const inputElement = event.target as HTMLInputElement;
 
     if (inputElement && inputElement.value) {
-      // Trim spaces at start & end
-      let value = inputElement.value.trim();
+      // Remove only leading spaces (trimming the end on every keystroke blocks typing spaces between words)
+      let value = inputElement.value.trimStart();
 
       // Capitalize first letter
       value = value.charAt(0).toUpperCase() + value.slice(1);
@@ -1655,7 +1684,7 @@ export class EditOfficerComponent implements OnInit {
       modelRef[fieldName] = value;
 
       // Update input box value
-      inputElement.value = value;
+      this.setInputValueKeepCursor(inputElement, value);
     }
   }
 
@@ -1682,7 +1711,8 @@ export class EditOfficerComponent implements OnInit {
       value = value.slice(0, 12);
     }
 
-    // Update the model
+    // Update the input (keeping cursor position) and the model
+    this.setInputValueKeepCursor(event.target as HTMLInputElement, value);
     this.personalData.nic = value;
   }
 
@@ -1834,10 +1864,14 @@ export class EditOfficerComponent implements OnInit {
       value = '7' + value.substring(1);
     }
 
-    input.value = value;
+    // Only write back + notify ngModel when the value was actually changed.
+    // (Dispatching unconditionally re-triggers this handler endlessly.)
+    if (input.value !== value) {
+      this.setInputValueKeepCursor(input, value);
 
-    // Trigger ngModel update
-    input.dispatchEvent(new Event('input'));
+      // Trigger ngModel update
+      input.dispatchEvent(new Event('input'));
+    }
   }
 
 }

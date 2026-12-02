@@ -169,7 +169,7 @@ export class DcmPositioningComponent implements OnInit, AfterViewChecked {
     this.fetchDcmPositionsForRows(this.selectedRow.id);
   }
 
-  fetchDcmPositionsForRows(id: number) {
+  fetchDcmPositionsForRows(id: number, reapplyPendingChanges: boolean = false) {
     this.isLoading = true;
     this.DistributionSrv.getDcmPositionsForRows(id).subscribe(
       (res) => {
@@ -178,9 +178,50 @@ export class DcmPositioningComponent implements OnInit, AfterViewChecked {
         this.total = this.positions.length || 0;
         this.hasPositionsData = this.positions.length > 0;
 
+        if (reapplyPendingChanges) {
+          this.reapplyPendingChanges();
+        }
+
         this.isLoading = false;
       }
     )
+  }
+
+  /**
+   * After reloading positions from the server (e.g. after a position delete), put the
+   * unsaved adds/removes back on screen so what the user sees matches what Save will send.
+   * Matched by position id, since the server renumbers pIndex when a position is deleted.
+   */
+  private reapplyPendingChanges(): void {
+    const positionsById = new Map(this.positions.map(p => [p.id, p]));
+
+    // Drop unsaved adds whose position no longer exists. Pending removals are kept even
+    // for a deleted position: a position can only be deleted once it shows no items, so
+    // its saved items may still be in the DB waiting for this removal (deleted by id on Save).
+    this.addedItems = this.addedItems.filter(a => positionsById.has(a.posId));
+
+    // Re-add unsaved items and refresh their (possibly renumbered) pIndex
+    this.addedItems.forEach(added => {
+      const slot = positionsById.get(added.posId)!;
+      added.pIndex = slot.pIndex;
+      slot.items.push({
+        positionCropId: null as any,
+        mpiId: added.mpiId,
+        varietyId: added.varietyId,
+        category: added.category,
+        displayName: added.displayName
+      });
+    });
+
+    // Hide saved items the user already removed (they are deleted on Save)
+    this.deletedItems.forEach(deleted => {
+      const slot = positionsById.get(deleted.posId);
+      if (!slot) {
+        return; // position was deleted - nothing to hide, removal is still sent on Save
+      }
+      deleted.pIndex = slot.pIndex;
+      slot.items = slot.items.filter(item => item.positionCropId !== deleted.positionCropId);
+    });
   }
 
   ngAfterViewChecked(): void {
@@ -298,7 +339,7 @@ export class DcmPositioningComponent implements OnInit, AfterViewChecked {
     if (!item.positionCropId) {
       // Item was added in this session and never saved - discard it silently.
       const pendingIndex = this.addedItems.findIndex(a =>
-        a.rowId === slot.rowId && a.pIndex === slot.pIndex && a.mpiId === item.mpiId && a.varietyId === item.varietyId
+        a.posId === slot.id && a.mpiId === item.mpiId && a.varietyId === item.varietyId
       );
       if (pendingIndex > -1) {
         this.addedItems.splice(pendingIndex, 1);
@@ -420,7 +461,8 @@ export class DcmPositioningComponent implements OnInit, AfterViewChecked {
         this.toastSrv.success('Position deletion successful.');
 
         this.isLoading = false;
-        this.fetchDcmPositionsForRows(this.selectedRow.id);
+        // Reload positions but keep the user's unsaved adds/removes on the remaining positions
+        this.fetchDcmPositionsForRows(this.selectedRow.id, true);
         this.showDeletePositionModal = false;
       },
 

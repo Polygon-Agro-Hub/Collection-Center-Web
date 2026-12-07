@@ -80,7 +80,6 @@ export class RedefineSentToDispatchOrdersComponent implements OnInit {
           this.hasData = response.total === 0 ? false : true;
           if (response && response.data) {
             this.orders = response.data
-            console.log('this.orders', this.orders)
             this.totalItems = response.total || 0;
           } else {
             this.orders = response.data
@@ -159,6 +158,19 @@ export class RedefineSentToDispatchOrdersComponent implements OnInit {
     if (this.searchTerm.startsWith(' ')) {
       this.searchTerm = this.searchTerm.trimStart();
     }
+  }
+
+  // Single-line display, e.g. "At 11.20 AM on 6 Nov, 2024"
+  getDispatchedAt(dateStr: string | null | undefined): string {
+    const date = this.getDatePart(dateStr);
+    const time = this.getTimePart(dateStr);
+    if (date === '--') return '--';
+
+    const dateNoLeadingZero = date.replace(/^0/, '');   // "06 Nov, 2024" -> "6 Nov, 2024"
+    if (time === '--') return dateNoLeadingZero;       // date without a time part
+
+    const timeWithDot = time.replace(':', '.');       // "11:20 AM" -> "11.20 AM"
+    return `At ${timeWithDot} on ${dateNoLeadingZero}`;
   }
 
   getDatePart(dateStr: string | null | undefined): string {

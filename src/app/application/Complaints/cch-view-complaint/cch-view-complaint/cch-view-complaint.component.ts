@@ -59,7 +59,7 @@ export class CchViewComplaintComponent implements OnInit {
 
     const formData = {
       category: this.category,
-      complaint: this.complaint,
+      complaint: this.complaint.trim(),
     };
 
     this.complaintsService.submitCCHComplaint(formData).subscribe(
@@ -123,15 +123,25 @@ export class CchViewComplaintComponent implements OnInit {
 
 
   capitalizeFirstLetter(event: Event) {
-    if (this.complaint) {
-      // Trim spaces
-      this.complaint = this.complaint.trim();
+    const el = event.target as HTMLTextAreaElement;
+    const original = el.value;
+    const start = el.selectionStart ?? 0;
+    const end = el.selectionEnd ?? 0;
 
-      // Capitalize first letter
-      this.complaint =
-        this.complaint.charAt(0).toUpperCase() +
-        this.complaint.slice(1);
+    // Remove leading spaces only (trailing spaces/newlines are needed while typing)
+    const trimmed = original.trimStart();
+    const removed = original.length - trimmed.length;
+
+    // Capitalize first letter
+    const formatted = trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+
+    if (formatted !== original) {
+      // Update the field directly and restore the cursor so it doesn't jump to the end
+      el.value = formatted;
+      el.setSelectionRange(Math.max(0, start - removed), Math.max(0, end - removed));
     }
+
+    this.complaint = formatted;
   }
 
 

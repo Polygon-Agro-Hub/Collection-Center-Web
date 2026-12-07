@@ -16,7 +16,7 @@
             <input type="text"
                 class="form-control mt-1 block w-full p-2 border border-gray-300 rounded-md text-textLight dark:text-textDark bg-tileLight dark:bg-[#1D1D1F] "
                 [(ngModel)]="centerData.DistributionCenterName" name="centerName" required #centerName="ngModel"
-                (input)="capitalizeFirstLetter('DistributionCenterName')"
+                (input)="capitalizeFirstLetter($event, 'DistributionCenterName')"
                 (keydown)="onDistributionCenterNameKeydown($event)" />
             <p *ngIf="centerName.invalid && centerName.touched" class="text-red-500 text-sm">
                 Distribution Centre Name is required.
@@ -208,7 +208,7 @@
             <input type="text"
                 class="form-control mt-1 block w-full p-2 border border-gray-300 rounded-md text-textLight dark:text-textDark bg-tileLight dark:bg-[#1D1D1F]"
                 [(ngModel)]="centerData.city" name="city" required #city="ngModel"
-                (input)="onTrimInput($event, centerData, 'city'); capitalizeFirstLetter('city'); onCityChange()" />
+                (input)="onTrimInput($event, centerData, 'city'); capitalizeFirstLetter($event, 'city'); onCityChange()" />
             <p *ngIf="city.invalid && city.touched" class="text-red-500 text-sm">
                 City is required.
             </p>

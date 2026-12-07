@@ -647,29 +647,6 @@ export const routes: Routes = [
                 ]
             },
 
-            // {
-            //     path: 'cash-activity',
-            //     canActivate:[RoleGuardService],
-            //     data: { roles: ['Distribution Centre Manager'] },
-            //     children: [
-            //         {
-            //             path: '',
-            //             component: CashActivityDashboardComponent,
-            //         },
-
-            //         {
-            //             path: 'view-pikup-chash-revenue',
-            //             component: ViewPickupCashRevenueComponent,
-            //         },
-
-            //         {
-            //             path: 'view-delivery-revenue',
-            //             component: ViewDeliveryRevenueComponent,
-            //         },
-            //     ]
-            // },
-
-
             {
                 path: 'dch-complaints',
                 canActivate:[RoleGuardService],

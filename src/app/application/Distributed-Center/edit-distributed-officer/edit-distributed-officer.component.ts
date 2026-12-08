@@ -1526,11 +1526,16 @@ export class EditDistributedOfficerComponent implements OnInit {
     const inputElement = event.target as HTMLInputElement;
 
     if (inputElement && inputElement.value) {
-      // Trim spaces at start & end
-      let value = inputElement.value.trim();
+      const original = inputElement.value;
 
-      // Capitalize first letter
-      value = value.charAt(0).toUpperCase() + value.slice(1);
+      // Trim spaces at start & end
+      let value = original.trim();
+
+      // Capitalize first letter – but only when the user typed/pasted text at the start.
+      // Deleting the first letter must NOT auto-capitalize the next one.
+      if (this.isInsertAtStart(event, original)) {
+        value = value.charAt(0).toUpperCase() + value.slice(1);
+      }
 
       // Update model
       modelRef[fieldName] = value;
@@ -1544,11 +1549,16 @@ export class EditDistributedOfficerComponent implements OnInit {
     const inputElement = event.target as HTMLInputElement;
 
     if (inputElement && inputElement.value) {
-      // Trim spaces only at the start
-      let value = inputElement.value.trimStart();
+      const original = inputElement.value;
 
-      // Capitalize first letter
-      value = value.charAt(0).toUpperCase() + value.slice(1);
+      // Trim spaces only at the start
+      let value = original.trimStart();
+
+      // Capitalize first letter – but only when the user typed/pasted text at the start.
+      // Deleting the first letter must NOT auto-capitalize the next one.
+      if (this.isInsertAtStart(event, original)) {
+        value = value.charAt(0).toUpperCase() + value.slice(1);
+      }
 
       // Update model
       modelRef[fieldName] = value;
@@ -1556,6 +1566,33 @@ export class EditDistributedOfficerComponent implements OnInit {
       // Update input box value
       this.setInputValueKeepCursor(inputElement, value);
     }
+  }
+
+  /**
+   * True when this input event inserted text at the start of the value
+   * (before or at the first non-space character). Deletions return false.
+   * Events without inputType info (e.g. programmatic) fall back to true (old behaviour).
+   */
+  private isInsertAtStart(event: Event, original: string): boolean {
+    const inputEvent = event as InputEvent;
+    const inputType = inputEvent.inputType;
+    if (!inputType) return true;
+    if (!inputType.startsWith('insert')) return false;
+
+    const inputElement = event.target as HTMLInputElement;
+    const cursor = inputElement.selectionStart;
+    if (cursor === null) return true;
+
+    // Some insert types (e.g. paste/drop in some browsers) don't provide the inserted text – keep old behaviour
+    if (inputEvent.data == null) return true;
+
+    // Typing only spaces (they get trimmed away anyway) must not capitalize the next letter
+    if (inputEvent.data.trim() === '') return false;
+
+    const insertStart = cursor - inputEvent.data.length;
+    const leadingSpaces = original.length - original.trimStart().length;
+
+    return insertStart <= leadingSpaces;
   }
 
   navigateToCenters() {

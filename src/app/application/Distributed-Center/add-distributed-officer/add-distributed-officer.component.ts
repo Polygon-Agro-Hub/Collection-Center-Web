@@ -1182,6 +1182,25 @@ export class AddDistributedOfficerComponent implements OnInit {
    * Only touches the input when the value actually changed. The cursor is shifted left by
    * the number of characters the formatting removed (e.g. stripped spaces / invalid chars).
    */
+  /**
+   * True only when this input event typed (or inserted) the field's first non-space character.
+   * Deleting a character, or typing a space in front of existing text, returns false,
+   * so the letter that becomes first is left as the user typed it.
+   */
+  private isTypingFirstLetter(event: Event, rawValue: string): boolean {
+    const inputEvent = event as InputEvent;
+    if (!inputEvent.inputType?.startsWith('insert') || !inputEvent.data) {
+      return false;
+    }
+
+    const leadingSpaces = rawValue.length - rawValue.trimStart().length;
+    const caret = (event.target as HTMLInputElement).selectionStart ?? rawValue.length;
+    const insertedFrom = caret - inputEvent.data.length;
+
+    // The first non-space character must be inside the text just inserted
+    return insertedFrom <= leadingSpaces && leadingSpaces < caret && !/^\s/.test(rawValue.charAt(leadingSpaces));
+  }
+
   private setInputValueKeepCursor(inputElement: HTMLInputElement, newValue: string): void {
     const oldValue = inputElement.value;
     if (oldValue === newValue) return;
@@ -1220,8 +1239,11 @@ export class AddDistributedOfficerComponent implements OnInit {
       // Trim spaces at start & end
       let value = inputElement.value.trim();
 
-      // Capitalize first letter
-      value = value.charAt(0).toUpperCase() + value.slice(1);
+      // Capitalize only when the user just typed the first letter
+      // (not when deleting it, or when leading spaces are trimmed)
+      if (this.isTypingFirstLetter(event, inputElement.value)) {
+        value = value.charAt(0).toUpperCase() + value.slice(1);
+      }
 
       // Update model
       modelRef[fieldName] = value;
@@ -1238,8 +1260,11 @@ export class AddDistributedOfficerComponent implements OnInit {
       // Trim spaces only at the start
       let value = inputElement.value.trimStart();
 
-      // Capitalize first letter
-      value = value.charAt(0).toUpperCase() + value.slice(1);
+      // Capitalize only when the user just typed the first letter
+      // (not when deleting it, or when leading spaces are trimmed)
+      if (this.isTypingFirstLetter(event, inputElement.value)) {
+        value = value.charAt(0).toUpperCase() + value.slice(1);
+      }
 
       // Update model
       modelRef[fieldName] = value;
@@ -1253,7 +1278,8 @@ export class AddDistributedOfficerComponent implements OnInit {
   onTrimInputCapitalize(event: Event, modelRef: any, fieldName: string): void {
     const inputElement = event.target as HTMLInputElement;
     let trimmedValue = inputElement.value.trimStart();
-    if (trimmedValue.length > 0) {
+    // Capitalize only when the user just typed the first letter
+    if (trimmedValue.length > 0 && this.isTypingFirstLetter(event, inputElement.value)) {
       trimmedValue = trimmedValue.charAt(0).toUpperCase() + trimmedValue.slice(1);
     }
 

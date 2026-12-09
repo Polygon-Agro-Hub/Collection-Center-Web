@@ -151,8 +151,11 @@ export class ViewComplaintsComponent implements OnInit {
     const trimmed = original.trimStart();
     const removed = original.length - trimmed.length;
 
-    // Capitalize first letter
-    const formatted = trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+    // Capitalize only when the user just typed the first letter
+    // (not when deleting it, or when leading spaces are trimmed)
+    const formatted = this.isTypingFirstLetter(event, original)
+      ? trimmed.charAt(0).toUpperCase() + trimmed.slice(1)
+      : trimmed;
 
     if (formatted !== original) {
       // Update the field directly and restore the cursor so it doesn't jump to the end
@@ -161,6 +164,25 @@ export class ViewComplaintsComponent implements OnInit {
     }
 
     this.complaint = formatted;
+  }
+
+  /**
+   * True only when this input event typed (or inserted) the field's first non-space character.
+   * Deleting a character, or typing a space in front of existing text, returns false,
+   * so the letter that becomes first is left as the user typed it.
+   */
+  private isTypingFirstLetter(event: Event, rawValue: string): boolean {
+    const inputEvent = event as InputEvent;
+    if (!inputEvent.inputType?.startsWith('insert') || !inputEvent.data) {
+      return false;
+    }
+
+    const leadingSpaces = rawValue.length - rawValue.trimStart().length;
+    const caret = (event.target as HTMLTextAreaElement | HTMLInputElement).selectionStart ?? rawValue.length;
+    const insertedFrom = caret - inputEvent.data.length;
+
+    // The first non-space character must be inside the text just inserted
+    return insertedFrom <= leadingSpaces && leadingSpaces < caret && !/^\s/.test(rawValue.charAt(leadingSpaces));
   }
 
 }

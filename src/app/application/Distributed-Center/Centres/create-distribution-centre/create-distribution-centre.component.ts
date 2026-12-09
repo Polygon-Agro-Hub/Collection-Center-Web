@@ -462,6 +462,25 @@ export class CreateDistributionCentreComponent implements OnInit {
   }
 
   /**
+   * True only when this input event typed (or inserted) the field's first non-space character.
+   * Deleting a character, or typing a space in front of existing text, returns false,
+   * so the letter that becomes first is left as the user typed it.
+   */
+  private isTypingFirstLetter(event: Event, rawValue: string): boolean {
+    const inputEvent = event as InputEvent;
+    if (!inputEvent.inputType?.startsWith('insert') || !inputEvent.data) {
+      return false;
+    }
+
+    const leadingSpaces = rawValue.length - rawValue.trimStart().length;
+    const caret = (event.target as HTMLInputElement).selectionStart ?? rawValue.length;
+    const insertedFrom = caret - inputEvent.data.length;
+
+    // The first non-space character must be inside the text just inserted
+    return insertedFrom <= leadingSpaces && leadingSpaces < caret && !/^\s/.test(rawValue.charAt(leadingSpaces));
+  }
+
+  /**
    * Writes a formatted value back to the input without making the cursor jump to the end.
    * Only touches the input when the value actually changed. The cursor is shifted left by
    * the number of characters the formatting removed (e.g. stripped spaces).
@@ -505,8 +524,11 @@ export class CreateDistributionCentreComponent implements OnInit {
       // Trim spaces
       value = value.trim();
 
-      // Capitalize first letter
-      value = value.charAt(0).toUpperCase() + value.slice(1);
+      // Capitalize only when the user just typed the first letter
+      // (not when deleting it, or when leading spaces are trimmed)
+      if (this.isTypingFirstLetter(event, inputElement.value)) {
+        value = value.charAt(0).toUpperCase() + value.slice(1);
+      }
 
       this.centerData[field] = value as never; // assign back safely
       this.setInputValueKeepCursor(inputElement, value);

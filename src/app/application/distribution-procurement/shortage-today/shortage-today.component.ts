@@ -1,15 +1,8 @@
-import {
-  Component,
-  ElementRef,
-  ViewChild,
-  AfterViewChecked,
-  OnInit,
-} from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { Router } from '@angular/router';
 import { DistributionProcurementService } from '../../../services/disribution-procuement-service/distribution-procurement.service';
 import { LoadingSpinnerComponent } from "../../../components/loading-spinner/loading-spinner.component";
-import lottie from 'lottie-web';
 
 interface AssignmentRecord {
   qty: number;
@@ -34,8 +27,7 @@ interface ShortageItem {
   templateUrl: './shortage-today.component.html',
   styleUrl: './shortage-today.component.css',
 })
-export class ShortageTodayComponent
-  implements OnInit, AfterViewChecked {
+export class ShortageTodayComponent implements OnInit {
   shortages: ShortageItem[] = [];
 
   availableDate: Date = new Date('2026-06-23T18:00:00');
@@ -48,13 +40,7 @@ export class ShortageTodayComponent
     autoplay: true,
   };
 
-  currentTime!: Date;
-  afterSixPm!: boolean;
   hasData: boolean = false;
-
-  @ViewChild('shortageNoDataAnim') shortageNoDataAnim!: ElementRef;
-  private noDataAnimInstance: any = null;
-  private noDataAnimLoaded: boolean = false;
 
   constructor(
     private location: Location,
@@ -69,9 +55,6 @@ export class ShortageTodayComponent
   ngOnInit(): void {
     const now = new Date().getTime();
     const target = this.availableDate.getTime();
-
-    this.currentTime = new Date()
-    this.afterSixPm = this.currentTime.getHours() >= 18;
 
     if (now >= target) {
       this.isWaiting = false;
@@ -102,36 +85,6 @@ export class ShortageTodayComponent
         this.isLoading = false;
       },
     });
-  }
-
-  ngAfterViewChecked(): void {
-    if (!this.afterSixPm && !this.noDataAnimLoaded) {
-      const container = this.shortageNoDataAnim?.nativeElement;
-      if (container) {
-        this.loadShortageNoDataAnimation();
-        this.noDataAnimLoaded = true;
-      }
-    }
-  }
-
-  private loadShortageNoDataAnimation() {
-    try {
-      if (this.noDataAnimInstance) {
-        this.noDataAnimInstance.destroy();
-        this.noDataAnimInstance = null;
-      }
-      const container = this.shortageNoDataAnim?.nativeElement;
-      if (!container) return;
-      this.noDataAnimInstance = lottie.loadAnimation({
-        container,
-        renderer: 'svg',
-        loop: true,
-        autoplay: true,
-        path: 'assets/json/blue%20loading.json'
-      });
-    } catch (err) {
-      console.error('Failed to load Lottie animation', err);
-    }
   }
 
   goBack(): void {

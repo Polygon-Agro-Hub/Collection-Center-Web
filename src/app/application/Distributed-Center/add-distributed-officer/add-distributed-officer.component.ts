@@ -1236,8 +1236,10 @@ export class AddDistributedOfficerComponent implements OnInit {
     const inputElement = event.target as HTMLInputElement;
 
     if (inputElement && inputElement.value) {
+      const original = inputElement.value;
+
       // Trim spaces at start & end
-      let value = inputElement.value.trim();
+      let value = original.trim();
 
       // Capitalize only when the user just typed the first letter
       // (not when deleting it, or when leading spaces are trimmed)
@@ -1257,8 +1259,10 @@ export class AddDistributedOfficerComponent implements OnInit {
     const inputElement = event.target as HTMLInputElement;
 
     if (inputElement && inputElement.value) {
+      const original = inputElement.value;
+
       // Trim spaces only at the start
-      let value = inputElement.value.trimStart();
+      let value = original.trimStart();
 
       // Capitalize only when the user just typed the first letter
       // (not when deleting it, or when leading spaces are trimmed)
@@ -1272,6 +1276,33 @@ export class AddDistributedOfficerComponent implements OnInit {
       // Update input box value
       this.setInputValueKeepCursor(inputElement, value);
     }
+  }
+
+  /**
+   * True when this input event inserted text at the start of the value
+   * (before or at the first non-space character). Deletions return false.
+   * Events without inputType info (e.g. programmatic) fall back to true (old behaviour).
+   */
+  private isInsertAtStart(event: Event, original: string): boolean {
+    const inputEvent = event as InputEvent;
+    const inputType = inputEvent.inputType;
+    if (!inputType) return true;
+    if (!inputType.startsWith('insert')) return false;
+
+    const inputElement = event.target as HTMLInputElement;
+    const cursor = inputElement.selectionStart;
+    if (cursor === null) return true;
+
+    // Some insert types (e.g. paste/drop in some browsers) don't provide the inserted text – keep old behaviour
+    if (inputEvent.data == null) return true;
+
+    // Typing only spaces (they get trimmed away anyway) must not capitalize the next letter
+    if (inputEvent.data.trim() === '') return false;
+
+    const insertStart = cursor - inputEvent.data.length;
+    const leadingSpaces = original.length - original.trimStart().length;
+
+    return insertStart <= leadingSpaces;
   }
 
 

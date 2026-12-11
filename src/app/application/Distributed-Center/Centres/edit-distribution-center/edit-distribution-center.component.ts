@@ -313,6 +313,10 @@ export class EditDistributionCenterComponent implements OnInit {
       this.toastSrv.warning('Please fill all required fields');
       return;
     }
+    // Remove trailing spaces allowed while typing
+    this.centerData.centerName = this.centerData.centerName?.trim();
+    this.centerData.city = this.centerData.city?.trim();
+
     // Call the service to create a center
     this.DistributionSrv.editCenter(this.centerData).subscribe({
       next: (res: any) => {
@@ -359,17 +363,47 @@ export class EditDistributionCenterComponent implements OnInit {
   trimAndCapitalize(event: Event, field: keyof CenterData) {
     const input = event.target as HTMLInputElement;
 
-    // Remove leading spaces
-    let value = input.value.replace(/^\s+/, '');
+    const original = input.value;
 
-    // Capitalize first letter
-    if (value.length > 0) {
+    // Remove only leading spaces (spaces while typing / between words are allowed)
+    let value = original.replace(/^\s+/, '');
+
+    // Capitalize first letter – but only when the user typed/pasted text at the start.
+    // Deleting the first letter (or typing a space in front) must NOT auto-capitalize the next one.
+    if (value.length > 0 && this.isInsertAtStart(event, original)) {
       value = value.charAt(0).toUpperCase() + value.slice(1);
     }
 
     // Update input and model
     this.setInputValueKeepCursor(input, value);
     this.centerData[field] = value as never;
+  }
+
+  /**
+   * True when this input event inserted text at the start of the value
+   * (before or at the first non-space character). Deletions and space-only input return false.
+   * Events without inputType info (e.g. programmatic) fall back to true (old behaviour).
+   */
+  private isInsertAtStart(event: Event, original: string): boolean {
+    const inputEvent = event as InputEvent;
+    const inputType = inputEvent.inputType;
+    if (!inputType) return true;
+    if (!inputType.startsWith('insert')) return false;
+
+    const inputElement = event.target as HTMLInputElement;
+    const cursor = inputElement.selectionStart;
+    if (cursor === null) return true;
+
+    // Some insert types (e.g. paste/drop in some browsers) don't provide the inserted text – keep old behaviour
+    if (inputEvent.data == null) return true;
+
+    // Typing only spaces (they get trimmed away anyway) must not capitalize the next letter
+    if (inputEvent.data.trim() === '') return false;
+
+    const insertStart = cursor - inputEvent.data.length;
+    const leadingSpaces = original.length - original.trimStart().length;
+
+    return insertStart <= leadingSpaces;
   }
 
   /**
@@ -408,6 +442,41 @@ export class EditDistributionCenterComponent implements OnInit {
     this.setInputValueKeepCursor(inputElement, trimmedValue);
   }
 
+  capitalizeFirstLetter(event: Event, field: keyof CenterData) {
+    const inputElement = event.target as HTMLInputElement;
+
+    // Remove only leading spaces (trimming the end on every keystroke blocks typing spaces between words)
+    let value = inputElement.value.trimStart();
+
+    // Capitalize only when the user just typed the first letter
+    // (not when deleting it, or when leading spaces are trimmed)
+    if (this.isTypingFirstLetter(event, inputElement.value)) {
+      value = value.charAt(0).toUpperCase() + value.slice(1);
+    }
+
+    this.centerData[field] = value as never; // assign back safely
+    this.setInputValueKeepCursor(inputElement, value);
+  }
+
+  /**
+   * True only when this input event typed (or inserted) the field's first non-space character.
+   * Deleting a character, or typing a space in front of existing text, returns false,
+   * so the letter that becomes first is left as the user typed it.
+   */
+  private isTypingFirstLetter(event: Event, rawValue: string): boolean {
+    const inputEvent = event as InputEvent;
+    if (!inputEvent.inputType?.startsWith('insert') || !inputEvent.data) {
+      return false;
+    }
+
+    const leadingSpaces = rawValue.length - rawValue.trimStart().length;
+    const caret = (event.target as HTMLInputElement).selectionStart ?? rawValue.length;
+    const insertedFrom = caret - inputEvent.data.length;
+
+    // The first non-space character must be inside the text just inserted
+    return insertedFrom <= leadingSpaces && leadingSpaces < caret && !/^\s/.test(rawValue.charAt(leadingSpaces));
+  }
+
   onCityChange() {
     // Update reg code when city changes
     this.updateRegCode();
@@ -416,7 +485,7 @@ export class EditDistributionCenterComponent implements OnInit {
   updateRegCode() {
     const province = this.centerData.province;
     const district = this.centerData.district;
-    const city = this.centerData.city;
+    const city = this.centerData.city?.trim();
     const requestId = ++this.regCodeRequestId;
     if (province && district && city) {
       // Keep the existing code if the location still maps to the same prefix

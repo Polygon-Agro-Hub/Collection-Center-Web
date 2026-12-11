@@ -15,7 +15,7 @@
         <label class="mb-1 block text-sm font-medium text-[#534E4E] dark:text-textDark">Distribution Centre Name</label>
         <input type="text"
           class="form-control mt-1 block w-full p-2 border border-gray-300 rounded-md text-textLight dark:text-textDark bg-tileLight dark:bg-[#1D1D1F] "
-          [(ngModel)]="centerData.centerName" (input)="onTrimInput($event, centerData, 'centerName')" name="centerName"
+          [(ngModel)]="centerData.centerName" (input)="capitalizeFirstLetter($event, 'centerName')" name="centerName"
           required #centerName="ngModel" />
         <p *ngIf="centerName.invalid && centerName.touched" class="text-red-500 text-sm">
           Centre Name is required.

@@ -72,10 +72,6 @@ export class ProductShortageTodayCompletedComponent implements OnInit {
 
   }
 
-
-
-
-
 }
 
 
